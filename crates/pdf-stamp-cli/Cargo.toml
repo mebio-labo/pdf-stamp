@@ -1,0 +1,9 @@
+[package]
+name = "pdf-stamp-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "pdf-stamp"
+path = "src/main.rs"

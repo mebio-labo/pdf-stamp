@@ -1,0 +1,15 @@
+target/
+build/
+DerivedData/
+xcuserdata/
+bin/
+obj/
+/installer/windows/generated/
+/system-notes/
+AGENTS.md
+CLAUDE.md
+/.agents/
+/.claude/
+/.codex/
+.DS_Store
+.pdf-stamp-*.tmp
