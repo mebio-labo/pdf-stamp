@@ -13,6 +13,12 @@ doctest = false
 test-hooks = []
 
 [dependencies]
+fontdb = { version = "0.23", default-features = false, features = ["fs"] }
+rustybuzz = "0.20"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
+skrifa = "0.42"
 thiserror = "2"
+
+[dev-dependencies]
+tempfile = "3.27"
