@@ -8,6 +8,11 @@ mod error;
     reason = "font lookup and listing are called by the later pipeline"
 )]
 mod fonts;
+#[allow(
+    dead_code,
+    reason = "page geometry is called by the later PDF inspection"
+)]
+mod geometry;
 mod platform_fs;
 #[allow(
     dead_code,
@@ -16,8 +21,10 @@ mod platform_fs;
 mod settings;
 #[cfg(test)]
 mod test_fonts;
+#[allow(dead_code, reason = "text layout is called by the later pipeline")]
+mod text_layout;
 #[allow(
     dead_code,
-    reason = "watermark rendering is implemented in the next stage"
+    reason = "watermark generation is called by the later pipeline"
 )]
-mod text_layout;
+mod watermark_pdf;

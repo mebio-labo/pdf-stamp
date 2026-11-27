@@ -8,6 +8,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::value::RawValue;
 
 use crate::error::{Error, FieldError};
+pub(crate) use crate::geometry::Position;
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(
@@ -46,6 +47,17 @@ pub(crate) struct WatermarkSettings<P> {
     pub(crate) offset_y_mm: f64,
 }
 
+impl<P> WatermarkSettings<P> {
+    pub(crate) fn rgb(&self) -> Option<[u8; 3]> {
+        let hex = self.color.strip_prefix('#')?;
+        if hex.len() != 6 || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return None;
+        }
+        let [_, red, green, blue] = u32::from_str_radix(hex, 16).ok()?.to_be_bytes();
+        Some([red, green, blue])
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ProtectionSettings {
@@ -63,19 +75,6 @@ impl Default for WatermarkSize {
     fn default() -> Self {
         DEFAULT_WATERMARK.size
     }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Position {
-    TopLeft,
-    TopCenter,
-    TopRight,
-    MiddleLeft,
-    Center,
-    MiddleRight,
-    BottomLeft,
-    BottomCenter,
-    BottomRight,
 }
 
 impl Position {
@@ -355,11 +354,7 @@ impl WatermarkSettings<RequestedPosition> {
             }
             WatermarkSize::Pt(value) => LIMITS.size_pt.validate(value, "watermark.size.pt", errors),
         }
-        if !self
-            .color
-            .strip_prefix('#')
-            .is_some_and(|hex| hex.len() == 6 && hex.bytes().all(|byte| byte.is_ascii_hexdigit()))
-        {
+        if self.rgb().is_none() {
             errors.push(FieldError {
                 key: "watermark.color",
                 reason: "#RRGGBB形式で指定してください。".into(),
