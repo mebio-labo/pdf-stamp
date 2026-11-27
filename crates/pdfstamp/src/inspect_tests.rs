@@ -123,20 +123,7 @@ fn rejects_xfa_regardless_of_needs_rendering_and_checks_signature_first() {
 
 #[test]
 fn continues_after_qpdf_repairs_the_xref() {
-    fn break_xref(mut bytes: Vec<u8>) -> Vec<u8> {
-        let marker = b"startxref\n";
-        let position = bytes
-            .windows(marker.len())
-            .rposition(|part| part == marker)
-            .unwrap();
-        let offset = position + marker.len();
-        let end = bytes[offset..]
-            .iter()
-            .position(|&byte| byte == b'\n')
-            .unwrap();
-        bytes.splice(offset..offset + end, *b"0");
-        bytes
-    }
+    use crate::pdf_test_support::break_xref;
 
     let unsigned = break_xref(fixture(&[]));
     let inspected = inspect(&unsigned, "repaired.pdf").ok().unwrap();

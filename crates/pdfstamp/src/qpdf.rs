@@ -6,17 +6,22 @@ use std::slice;
 use qpdf_sys as ffi;
 
 use crate::error::{Error, ErrorCode};
+use crate::large_buffer::{self, AllocationError};
 
 #[derive(Debug, thiserror::Error)]
-#[error("{detail}")]
-pub(crate) struct Failure {
-    code: Option<ffi::qpdf_error_code_e>,
-    detail: String,
+pub(crate) enum Failure {
+    #[error("{detail}")]
+    Operation {
+        code: Option<ffi::qpdf_error_code_e>,
+        detail: String,
+    },
+    #[error(transparent)]
+    Allocation(#[from] AllocationError),
 }
 
 impl Failure {
     pub(crate) fn new(detail: impl Into<String>) -> Self {
-        Self {
+        Self::Operation {
             code: None,
             detail: detail.into(),
         }
@@ -25,7 +30,10 @@ impl Failure {
 
 impl From<Failure> for Error {
     fn from(error: Failure) -> Self {
-        Self::with_detail(ErrorCode::PdfProcessingFailed, error.to_string())
+        match error {
+            Failure::Allocation(error) => error.into(),
+            error => Self::with_detail(ErrorCode::PdfProcessingFailed, error.to_string()),
+        }
     }
 }
 
@@ -74,7 +82,7 @@ impl Handle<'_> {
             if error.is_null() {
                 return None;
             }
-            Some(Failure {
+            Some(Failure::Operation {
                 code: Some(ffi::qpdf_get_error_code(raw, error)),
                 detail: diagnostic(raw, error),
             })
@@ -121,6 +129,17 @@ pub(crate) struct Document<'a> {
 }
 
 impl<'a> Document<'a> {
+    #[cfg(test)]
+    pub(crate) fn empty() -> Result<Self, Failure> {
+        let handle = Handle::new()?;
+        // SAFETY: The handle is a fresh qpdf context with no input buffer.
+        handle.status(|raw| unsafe { ffi::qpdf_empty_pdf(raw) })?;
+        Ok(Self {
+            handle,
+            source: None,
+        })
+    }
+
     pub(crate) fn read(bytes: &'a [u8], description: &CStr) -> Result<Self, ReadError> {
         let handle = Handle::new().map_err(|failure| ReadError {
             encrypted: false,
@@ -138,8 +157,13 @@ impl<'a> Document<'a> {
         });
         if let Err(failure) = status {
             // SAFETY: qpdf provides this flag even when encryption makes reading fail.
-            let encrypted = failure.code == Some(ffi::qpdf_error_code_e_qpdf_e_password)
-                || unsafe { ffi::qpdf_is_encrypted(handle.raw.as_ptr()) != 0 };
+            let encrypted = matches!(
+                failure,
+                Failure::Operation {
+                    code: Some(ffi::qpdf_error_code_e_qpdf_e_password),
+                    ..
+                }
+            ) || unsafe { ffi::qpdf_is_encrypted(handle.raw.as_ptr()) != 0 };
             return Err(ReadError { encrypted, failure });
         }
         Ok(Self {
@@ -510,11 +534,14 @@ unsafe fn copy_buffer(buffer: *const u8, len: usize) -> Result<Vec<u8>, Failure>
     if len == 0 {
         return Ok(Vec::new());
     }
-    if buffer.is_null() || len > isize::MAX as usize {
+    if buffer.is_null() {
         return Err(Failure::new("qpdf のバッファが不正です。"));
     }
-    // SAFETY: Guaranteed by the caller and the checked length; the vector owns its copy.
-    Ok(unsafe { slice::from_raw_parts(buffer, len) }.to_vec())
+    let mut bytes = large_buffer::allocate(len as u64)?;
+    // SAFETY: The caller guarantees the initialized buffer, and reserving len bytes has
+    // already checked that its length fits within isize.
+    bytes.extend_from_slice(unsafe { slice::from_raw_parts(buffer, len) });
+    Ok(bytes)
 }
 
 // SAFETY: The caller must pass a live qpdf context and a diagnostic from that context.

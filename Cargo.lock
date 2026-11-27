@@ -679,8 +679,10 @@ name = "pdfstamp"
 version = "0.1.0"
 dependencies = [
  "fontdb",
+ "getrandom",
  "hayro",
  "krilla",
+ "libc",
  "qpdf-sys",
  "rustybuzz",
  "serde",
@@ -688,6 +690,7 @@ dependencies = [
  "skrifa 0.42.1",
  "tempfile",
  "thiserror",
+ "windows-sys",
 ]
 
 [[package]]

@@ -1,6 +1,28 @@
-#![forbid(unsafe_code)]
-
+use std::io;
 use std::path::PathBuf;
+
+#[cfg(unix)]
+mod unix;
+#[cfg(unix)]
+pub(crate) use unix::*;
+
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+pub(crate) use windows::*;
+
+#[cfg(test)]
+pub(crate) mod test_support;
+
+pub(crate) enum CommitError {
+    Exists,
+    #[cfg_attr(
+        windows,
+        allow(dead_code, reason = "Windows uses a single exclusive rename method")
+    )]
+    Unsupported(io::Error),
+    Write(io::Error),
+}
 
 #[cfg(windows)]
 pub(crate) fn redirected_user_font_directory() -> Option<PathBuf> {

@@ -158,3 +158,18 @@ pub(crate) fn compare_render(
         );
     }
 }
+
+pub(crate) fn break_xref(mut bytes: Vec<u8>) -> Vec<u8> {
+    let marker = b"startxref\n";
+    let position = bytes
+        .windows(marker.len())
+        .rposition(|part| part == marker)
+        .unwrap();
+    let offset = position + marker.len();
+    let end = bytes[offset..]
+        .iter()
+        .position(|&byte| byte == b'\n')
+        .unwrap();
+    bytes.splice(offset..offset + end, *b"0");
+    bytes
+}
