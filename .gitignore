@@ -13,3 +13,4 @@ CLAUDE.md
 /.codex/
 .DS_Store
 .pdf-stamp-*.tmp
+.gitignore
