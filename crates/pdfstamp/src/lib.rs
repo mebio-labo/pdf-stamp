@@ -13,7 +13,20 @@ mod fonts;
     reason = "page geometry is called by the later PDF inspection"
 )]
 mod geometry;
+#[allow(dead_code, reason = "PDF inspection is called by the stage 6 pipeline")]
+mod inspect;
+#[allow(dead_code, reason = "PDF overlay is called by the stage 6 pipeline")]
+mod overlay;
+#[cfg(test)]
+mod pdf_test_support;
 mod platform_fs;
+#[allow(dead_code, reason = "PDF protection is called by the stage 6 pipeline")]
+mod protect;
+#[allow(
+    dead_code,
+    reason = "PDF processing is wired into the stage 6 pipeline"
+)]
+mod qpdf;
 #[allow(
     dead_code,
     reason = "the pipeline and C API are implemented in later stages"

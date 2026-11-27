@@ -147,5 +147,16 @@ pub(crate) fn generate(
 }
 
 #[cfg(test)]
+pub(crate) fn blank_pdf(dimensions: &[(f32, f32)]) -> Vec<u8> {
+    let mut document = Document::new();
+    for &(width, height) in dimensions {
+        document
+            .start_page_with(PageSettings::from_wh(width, height).unwrap())
+            .finish();
+    }
+    document.finish().unwrap()
+}
+
+#[cfg(test)]
 #[path = "watermark_pdf_tests.rs"]
 mod tests;
