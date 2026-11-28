@@ -428,6 +428,52 @@ fn moved_input_and_files_created_during_processing_are_detected() {
     }
 }
 
+#[cfg(windows)]
+#[test]
+fn windows_input_handle_prevents_rename_and_removal() {
+    use windows_sys::Win32::Foundation::ERROR_SHARING_VIOLATION;
+
+    let fixture = Fixture::new();
+    let input = fixture.input.clone();
+    let output = fixture.output.clone();
+    test_hooks::install(Stage::AfterCheck, move || {
+        for result in [fs::rename(&input, &output), fs::remove_file(&input)] {
+            assert_eq!(
+                result.unwrap_err().raw_os_error(),
+                Some(ERROR_SHARING_VIOLATION as i32)
+            );
+        }
+        Ok(())
+    });
+    fixture.run(false).unwrap();
+    assert_eq!(fs::read(&fixture.input).unwrap(), fixture.original);
+    assert!(fixture.output.is_file());
+}
+
+#[cfg(windows)]
+#[test]
+#[ignore = "requires a Windows test volume that creates 8.3 aliases"]
+fn windows_short_alias_cannot_overwrite_input() {
+    let fixture = Fixture::new();
+    let input = fixture.dir.path().join("Long PDF input filename.pdf");
+    fs::rename(&fixture.input, &input).unwrap();
+    let alias = platform_fs::short_path_name(&input)
+        .unwrap_or_else(|error| panic!("未検証: 8.3 形式の名前を取得できません。{error}"));
+    assert!(
+        !alias
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .eq_ignore_ascii_case(input.file_name().unwrap().to_string_lossy().as_ref()),
+        "未検証: 入力ファイルに 8.3 形式の別名がありません。"
+    );
+    assert_eq!(
+        process(&input, &alias, true).unwrap_err().code(),
+        OutputSameAsInput
+    );
+    assert_eq!(fs::read(&input).unwrap(), fixture.original);
+}
+
 #[test]
 fn compares_existing_contents_when_file_ids_are_inconclusive() {
     let fixture = Fixture::new();
@@ -556,6 +602,64 @@ fn relative_paths_keep_the_starting_cwd_even_after_it_changes() {
     assert!(!fixture.output.exists());
 }
 
+#[cfg(windows)]
+#[test]
+fn windows_relative_long_paths_and_drive_relative_validation() {
+    let fixture = Fixture::new();
+    let cwd = fixture.dir.path().join("sub");
+    fs::create_dir(&cwd).unwrap();
+    assert!(wait_for(&mut start_child(&fixture, "windows-paths", &cwd)).success());
+}
+
+#[cfg(windows)]
+fn check_windows_paths(input: &Path, root: &Path) {
+    use std::os::windows::ffi::OsStrExt;
+
+    let output = Path::new(r"..\out.pdf");
+    process(input, output, false).unwrap();
+    assert!(root.join("out.pdf").is_file());
+    assert_eq!(
+        process(input, output, false).unwrap_err().code(),
+        OutputExists
+    );
+
+    let mut deep = PathBuf::from("long");
+    for index in 0..6 {
+        deep.push(format!("{index}-{}", "a".repeat(48)));
+    }
+    let full = root.join(&deep);
+    fs::create_dir_all(&full).unwrap();
+    let long_input = full.join("source.pdf");
+    let original = fs::read(input).unwrap();
+    fs::write(&long_input, &original).unwrap();
+    let long_output = Path::new("..").join(&deep).join("destination.pdf");
+    assert!(long_input.as_os_str().encode_wide().count() > 260);
+    process(&long_input, &long_output, false).unwrap();
+    let absolute_output = full.join("destination.pdf");
+    assert_eq!(
+        fs::read(&absolute_output).unwrap().get(..5),
+        Some(b"%PDF-".as_slice())
+    );
+    fs::write(&absolute_output, b"replace this").unwrap();
+    process(&long_input, &long_output, true).unwrap();
+    assert_eq!(
+        fs::read(&absolute_output).unwrap().get(..5),
+        Some(b"%PDF-".as_slice())
+    );
+    assert_eq!(fs::read(&long_input).unwrap(), original);
+    assert!(temporary_files(&full).is_empty());
+
+    let drive_relative = Path::new("C:foo.pdf");
+    assert_eq!(
+        process(drive_relative, output, true).unwrap_err().code(),
+        InvalidSettings
+    );
+    assert_eq!(
+        process(input, drive_relative, true).unwrap_err().code(),
+        InvalidSettings
+    );
+}
+
 #[test]
 fn deleted_cwd_only_blocks_relative_paths() {
     if !test_support::MACOS {
@@ -635,6 +739,8 @@ fn child_process() {
             }
             assert_eq!(env::current_dir().unwrap().file_name().unwrap(), "other");
         }
+        #[cfg(windows)]
+        "windows-paths" => check_windows_paths(&input, &root),
         "deleted-cwd" => {
             fs::remove_dir(env::current_dir().unwrap()).unwrap();
             assert!(env::current_dir().is_err());

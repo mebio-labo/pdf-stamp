@@ -1,0 +1,206 @@
+<Window
+    x:Class="PdfStamp.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:PdfStamp"
+    Title="PDF Stamp">
+    <Grid x:Name="Root">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ScrollViewer x:Name="FormScroll" Padding="24" VerticalScrollBarVisibility="Auto">
+            <StackPanel MaxWidth="700" Spacing="20">
+                <ContentControl x:Name="Form" HorizontalContentAlignment="Stretch" IsTabStop="False">
+                    <StackPanel Spacing="24">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="入力PDF" Style="{StaticResource SubtitleTextBlockStyle}"
+                                       AutomationProperties.HeadingLevel="Level1" />
+                            <Border x:Name="InputDrop" AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop"
+                                    Background="#12808080" BorderBrush="#66808080"
+                                    BorderThickness="1" CornerRadius="8" Padding="12">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="InputPathText" Text="PDF をここにドロップ"
+                                               IsTextSelectionEnabled="True" TextWrapping="Wrap"
+                                               VerticalAlignment="Center" AutomationProperties.Name="入力 PDF のパス" />
+                                    <Button Grid.Column="1" Content="選択…" Click="OnChooseInput" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                        <StackPanel x:Name="Settings" Spacing="12" Visibility="Collapsed">
+                            <TextBlock Text="透かし" Style="{StaticResource SubtitleTextBlockStyle}"
+                                       AutomationProperties.HeadingLevel="Level1" />
+                            <Grid ColumnSpacing="12" RowSpacing="9">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Text="文字列" VerticalAlignment="Center" />
+                                <TextBox x:Name="WatermarkText" Grid.Column="1" AutomationProperties.Name="透かしの文字列" />
+
+                                <TextBlock Grid.Row="1" Text="フォント" VerticalAlignment="Center" />
+                                <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
+                                    <TextBlock x:Name="FontStatus" Text="読み込み中" TextWrapping="WrapWholeWords" />
+                                    <Button x:Name="FontButton" Content="フォントを選択…" Visibility="Collapsed"
+                                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                                        <Button.Flyout>
+                                            <Flyout Placement="Bottom">
+                                                <StackPanel Width="350" Spacing="8">
+                                                    <TextBox x:Name="FontSearch" PlaceholderText="フォントを検索"
+                                                             TextChanged="OnFontSearch" />
+                                                    <TextBlock x:Name="NoMatchingFonts" Text="一致するフォントがありません"
+                                                               Visibility="Collapsed" />
+                                                    <ListView x:Name="FontList" Height="254" SelectionMode="None"
+                                                              IsItemClickEnabled="True" ItemClick="OnFontChosen"
+                                                              AutomationProperties.Name="フォント一覧">
+                                                        <ListView.ItemTemplate>
+                                                            <DataTemplate x:DataType="local:FontFace">
+                                                                <TextBlock Text="{x:Bind FullName}" />
+                                                            </DataTemplate>
+                                                        </ListView.ItemTemplate>
+                                                    </ListView>
+                                                </StackPanel>
+                                            </Flyout>
+                                        </Button.Flyout>
+                                    </Button>
+                                </StackPanel>
+
+                                <TextBlock Grid.Row="2" Text="大きさ" Margin="0,8,0,0" />
+                                <StackPanel Grid.Row="2" Grid.Column="1" Spacing="5">
+                                    <ComboBox x:Name="SizeMode" AutomationProperties.Name="大きさの指定方法"
+                                              SelectionChanged="OnSizeModeChanged">
+                                        <ComboBoxItem Content="ページに合わせる（%）" />
+                                        <ComboBoxItem Content="文字サイズ（pt）" />
+                                    </ComboBox>
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="80" />
+                                            <ColumnDefinition Width="30" />
+                                        </Grid.ColumnDefinitions>
+                                        <Slider x:Name="SizeSlider" AutomationProperties.Name="ページに合わせる大きさ" />
+                                        <TextBox x:Name="SizeBox" Grid.Column="1" AutomationProperties.Name="大きさ" />
+                                        <TextBlock x:Name="SizeUnit" Grid.Column="2" Text="%" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <TextBlock x:Name="SizeHint" Text="100% はページに収まる最大の大きさです。"
+                                               Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" />
+                                </StackPanel>
+
+                                <TextBlock Grid.Row="3" Text="色" VerticalAlignment="Center" />
+                                <Button Grid.Row="3" Grid.Column="1" AutomationProperties.Name="透かしの色">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Border x:Name="ColorSwatch" Width="25" Height="16" CornerRadius="4" />
+                                        <TextBlock x:Name="ColorCode" />
+                                    </StackPanel>
+                                    <Button.Flyout>
+                                        <Flyout Placement="Bottom">
+                                            <ColorPicker x:Name="WatermarkColor" IsAlphaEnabled="False" ColorChanged="OnColorChanged" />
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+
+                                <TextBlock Grid.Row="4" Text="不透明度" VerticalAlignment="Center" />
+                                <Grid Grid.Row="4" Grid.Column="1" ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="80" />
+                                        <ColumnDefinition Width="30" />
+                                    </Grid.ColumnDefinitions>
+                                    <Slider x:Name="OpacitySlider" AutomationProperties.Name="不透明度（%）" />
+                                    <TextBox x:Name="OpacityBox" Grid.Column="1" AutomationProperties.Name="不透明度（%）" />
+                                    <TextBlock Grid.Column="2" Text="%" VerticalAlignment="Center" />
+                                </Grid>
+
+                                <TextBlock Grid.Row="5" Text="回転角度" VerticalAlignment="Center" />
+                                <Grid Grid.Row="5" Grid.Column="1" ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="80" />
+                                        <ColumnDefinition Width="30" />
+                                    </Grid.ColumnDefinitions>
+                                    <Slider x:Name="RotationSlider" AutomationProperties.Name="回転角度（度）" />
+                                    <TextBox x:Name="RotationBox" Grid.Column="1" AutomationProperties.Name="回転角度（度）" />
+                                    <TextBlock Grid.Column="2" Text="度" VerticalAlignment="Center" />
+                                </Grid>
+
+                                <TextBlock Grid.Row="6" Text="配置位置" Margin="0,8,0,0" />
+                                <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Spacing="12">
+                                    <Grid x:Name="PositionGrid" RowSpacing="4" ColumnSpacing="4" />
+                                    <TextBlock x:Name="PositionName" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <TextBlock Grid.Row="7" Text="横オフセット" VerticalAlignment="Center" />
+                                <StackPanel Grid.Row="7" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                    <TextBox x:Name="OffsetXBox" Width="80" AutomationProperties.Name="横オフセット（mm）" />
+                                    <TextBlock Text="mm" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <TextBlock Grid.Row="8" Text="縦オフセット" VerticalAlignment="Center" />
+                                <StackPanel Grid.Row="8" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                    <TextBox x:Name="OffsetYBox" Width="80" AutomationProperties.Name="縦オフセット（mm）" />
+                                    <TextBlock Text="mm" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="保護" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,12,0,0"
+                                       AutomationProperties.HeadingLevel="Level1" />
+                            <Grid ColumnSpacing="12" RowSpacing="9">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="権限パスワード" VerticalAlignment="Center" />
+                                <PasswordBox x:Name="OwnerPassword" Grid.Column="1" PasswordRevealMode="Hidden"
+                                             AutomationProperties.Name="権限パスワード" PasswordChanged="OnPasswordChanged" />
+                                <TextBlock Grid.Row="1" Text="パスワード（確認）" VerticalAlignment="Center" />
+                                <PasswordBox x:Name="ConfirmPassword" Grid.Row="1" Grid.Column="1" PasswordRevealMode="Hidden"
+                                             AutomationProperties.Name="権限パスワード（確認）" PasswordChanged="OnPasswordChanged" />
+                                <TextBlock x:Name="PasswordMismatch" Grid.Row="2" Grid.Column="1"
+                                           Text="パスワードが一致しません。" Visibility="Collapsed"
+                                           TextWrapping="Wrap" />
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                </ContentControl>
+
+                <StackPanel x:Name="Result" Visibility="Collapsed" Spacing="8">
+                    <TextBlock Text="結果" Style="{StaticResource SubtitleTextBlockStyle}"
+                               AutomationProperties.HeadingLevel="Level1" />
+                    <StackPanel x:Name="ResultBody" Spacing="8" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+        <Border Grid.Row="1" Padding="24,12" BorderThickness="0,1,0,0"
+                BorderBrush="#66808080">
+            <Grid>
+                <StackPanel x:Name="BusyStatus" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
+                    <ProgressRing x:Name="Progress" Width="20" Height="20" />
+                    <TextBlock Text="処理中…" VerticalAlignment="Center" />
+                </StackPanel>
+                <Button x:Name="RunButton" Content="実行…" Click="OnRun" IsEnabled="False"
+                        HorizontalAlignment="Right" Style="{StaticResource AccentButtonStyle}" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

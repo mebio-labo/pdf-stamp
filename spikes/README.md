@@ -35,3 +35,18 @@ chmod +a 'everyone allow read,file_inherit' "$probe_dir"
 cargo run --locked --manifest-path spikes/Cargo.toml -- --filesystem "$probe_dir"
 ls -le "$probe_dir"
 ```
+
+## Windows の日本語フォントと保存ダイアログ
+
+Windows x64 で `scripts/build-windows.ps1` を実行してから、Python でフォントの埋め込み権限を確認します。OS/2 テーブルの値はインストール済みフォントのファイルを読み取り、フォント一覧の結果と並べて表示します。
+
+```powershell
+python spikes/windows_fonts.py build/windows/bin/pdf-stamp.exe
+```
+
+保存ダイアログは `build/windows/PdfStamp.exe` から確認します。入力 PDF を開いて透かし文字列・フォント・権限パスワードを入力し、「実行…」を押します。
+
+1. 入力と同じフォルダと `<入力名>_stamped.pdf` が示されることを確認します。
+2. 保存を一度キャンセルします。透かし文字列を空にし、空の検証用フォルダに新しい名前で保存します。設定エラーが出て、その名前の空ファイルが作られていないことを確認します。その後、透かし文字列を戻して保存し、出力された PDF を確認します。
+3. 同じ名前を選ぶと Windows の置き換え確認が出ます。キャンセルすると元の出力が残り、承諾すると置き換わります。
+4. 入力 PDF と同じパスを選んで承諾すると、入力を上書きせずにアプリがエラーを表示します。

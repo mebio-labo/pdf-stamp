@@ -166,6 +166,28 @@ fn wide_path(path: &Path) -> io::Result<Vec<u16>> {
 }
 
 #[cfg(test)]
+pub(crate) fn short_path_name(path: &Path) -> io::Result<PathBuf> {
+    use windows_sys::Win32::Storage::FileSystem::GetShortPathNameW;
+
+    let wide = wide_path(path)?;
+    // SAFETY: wide is NUL terminated. A null output queries the required size.
+    let length = unsafe { GetShortPathNameW(wide.as_ptr(), std::ptr::null_mut(), 0) };
+    if length == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let mut short = vec![0; length as usize];
+    // SAFETY: The output buffer contains the number of u16 units specified in length.
+    let actual = unsafe { GetShortPathNameW(wide.as_ptr(), short.as_mut_ptr(), length) };
+    if actual == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    if actual >= length {
+        return Err(io::Error::other("短いファイル名の長さが変わりました。"));
+    }
+    Ok(OsString::from_wide(&short[..actual as usize]).into())
+}
+
+#[cfg(test)]
 mod tests {
     use super::{absolute_path, drive_relative};
     use std::path::Path;
