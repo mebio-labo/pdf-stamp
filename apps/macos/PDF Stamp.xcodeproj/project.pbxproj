@@ -1,0 +1,186 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    classes = {};
+    objectVersion = 56;
+    objects = {
+        A00100000000000000000001 = {isa = PBXBuildFile; fileRef = A00100000000000000000011; };
+        A00100000000000000000002 = {isa = PBXBuildFile; fileRef = A00100000000000000000012; };
+        A00100000000000000000003 = {isa = PBXBuildFile; fileRef = A00100000000000000000013; };
+        A00100000000000000000004 = {isa = PBXBuildFile; fileRef = A00100000000000000000014; };
+
+        A00100000000000000000011 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFStampApp.swift; sourceTree = "<group>"; };
+        A00100000000000000000012 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+        A00100000000000000000013 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PdfStampModel.swift; sourceTree = "<group>"; };
+        A00100000000000000000014 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PdfStampLibrary.swift; sourceTree = "<group>"; };
+        A00100000000000000000015 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+        A00100000000000000000016 = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "build-rust.sh"; sourceTree = "<group>"; };
+        A00100000000000000000017 = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "workspace-version.sh"; sourceTree = "<group>"; };
+        A00100000000000000000018 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "PDF Stamp.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+
+        A00100000000000000000021 = {
+            isa = PBXGroup;
+            children = (
+                A00100000000000000000022,
+                A00100000000000000000023,
+                A00100000000000000000015,
+                A00100000000000000000024,
+            );
+            sourceTree = "<group>";
+        };
+        A00100000000000000000022 = {
+            isa = PBXGroup;
+            children = (
+                A00100000000000000000011,
+                A00100000000000000000012,
+                A00100000000000000000013,
+                A00100000000000000000014,
+            );
+            path = Sources;
+            sourceTree = "<group>";
+        };
+        A00100000000000000000023 = {
+            isa = PBXGroup;
+            children = (A00100000000000000000016, A00100000000000000000017);
+            path = Scripts;
+            sourceTree = "<group>";
+        };
+        A00100000000000000000024 = {
+            isa = PBXGroup;
+            children = (A00100000000000000000018);
+            name = Products;
+            sourceTree = "<group>";
+        };
+
+        A00100000000000000000031 = {
+            isa = PBXSourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = (A00100000000000000000001, A00100000000000000000002, A00100000000000000000003, A00100000000000000000004);
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+        A00100000000000000000032 = {
+            isa = PBXFrameworksBuildPhase;
+            buildActionMask = 2147483647;
+            files = ();
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+        A00100000000000000000033 = {
+            isa = PBXResourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = ();
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+        A00100000000000000000034 = {
+            isa = PBXShellScriptBuildPhase;
+            alwaysOutOfDate = 1;
+            buildActionMask = 2147483647;
+            files = ();
+            inputPaths = (
+                "$(SRCROOT)/../../Cargo.toml",
+                "$(SRCROOT)/../../Cargo.lock",
+                "$(SRCROOT)/Info.plist",
+                "$(SRCROOT)/Scripts/build-rust.sh",
+                "$(SRCROOT)/Scripts/workspace-version.sh",
+            );
+            name = "Build and embed Rust components";
+            outputPaths = (
+                "$(DERIVED_FILE_DIR)/PdfStamp-Info.plist",
+                "$(TARGET_BUILD_DIR)/$(FRAMEWORKS_FOLDER_PATH)/libpdfstamp.dylib",
+                "$(TARGET_BUILD_DIR)/$(EXECUTABLE_FOLDER_PATH)/pdf-stamp",
+            );
+            runOnlyForDeploymentPostprocessing = 0;
+            shellPath = /bin/sh;
+            shellScript = "\"$SRCROOT/Scripts/build-rust.sh\"\n";
+        };
+
+        A00100000000000000000041 = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = A00100000000000000000053;
+            buildPhases = (A00100000000000000000034, A00100000000000000000031, A00100000000000000000032, A00100000000000000000033);
+            buildRules = ();
+            dependencies = ();
+            name = "PDF Stamp";
+            productName = "PDF Stamp";
+            productReference = A00100000000000000000018;
+            productType = "com.apple.product-type.application";
+        };
+        A00100000000000000000042 = {
+            isa = PBXProject;
+            attributes = {LastSwiftUpdateCheck = 2600; LastUpgradeCheck = 2600; };
+            buildConfigurationList = A00100000000000000000052;
+            compatibilityVersion = "Xcode 14.0";
+            developmentRegion = ja;
+            hasScannedForEncodings = 0;
+            knownRegions = (ja, Base);
+            mainGroup = A00100000000000000000021;
+            productRefGroup = A00100000000000000000024;
+            projectDirPath = "";
+            projectRoot = "";
+            targets = (A00100000000000000000041);
+        };
+
+        A00100000000000000000052 = {
+            isa = XCConfigurationList;
+            buildConfigurations = (A00100000000000000000061, A00100000000000000000062);
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+        A00100000000000000000053 = {
+            isa = XCConfigurationList;
+            buildConfigurations = (A00100000000000000000063, A00100000000000000000064);
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+        A00100000000000000000061 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                ARCHS = arm64;
+                MACOSX_DEPLOYMENT_TARGET = 13.0;
+                SDKROOT = macosx;
+                SWIFT_VERSION = 6.0;
+            };
+            name = Debug;
+        };
+        A00100000000000000000062 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                ARCHS = arm64;
+                MACOSX_DEPLOYMENT_TARGET = 13.0;
+                SDKROOT = macosx;
+                SWIFT_VERSION = 6.0;
+            };
+            name = Release;
+        };
+        A00100000000000000000063 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                CODE_SIGN_IDENTITY = "-";
+                CODE_SIGN_STYLE = Manual;
+                ENABLE_APP_SANDBOX = NO;
+                ENABLE_USER_SCRIPT_SANDBOXING = NO;
+                GENERATE_INFOPLIST_FILE = NO;
+                INFOPLIST_FILE = "$(DERIVED_FILE_DIR)/PdfStamp-Info.plist";
+                PRODUCT_BUNDLE_IDENTIFIER = jp.co.mebio.pdfstamp;
+                PRODUCT_NAME = "PDF Stamp";
+                SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+            };
+            name = Debug;
+        };
+        A00100000000000000000064 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                CODE_SIGN_IDENTITY = "-";
+                CODE_SIGN_STYLE = Manual;
+                ENABLE_APP_SANDBOX = NO;
+                ENABLE_USER_SCRIPT_SANDBOXING = NO;
+                GENERATE_INFOPLIST_FILE = NO;
+                INFOPLIST_FILE = "$(DERIVED_FILE_DIR)/PdfStamp-Info.plist";
+                PRODUCT_BUNDLE_IDENTIFIER = jp.co.mebio.pdfstamp;
+                PRODUCT_NAME = "PDF Stamp";
+                SWIFT_OPTIMIZATION_LEVEL = "-O";
+            };
+            name = Release;
+        };
+    };
+    rootObject = A00100000000000000000042;
+}
