@@ -2,7 +2,9 @@
 
 use std::collections::HashSet;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(any(test, feature = "test-hooks"))]
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use fontdb::{Database, FaceInfo, Source, Style};
@@ -16,6 +18,7 @@ use crate::platform_fs;
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum FontSource {
     System,
+    #[cfg(any(test, feature = "test-hooks"))]
     Directory(PathBuf),
 }
 
@@ -63,6 +66,7 @@ impl FontCatalog {
                     database.load_fonts_dir(directory);
                 }
             }
+            #[cfg(any(test, feature = "test-hooks"))]
             FontSource::Directory(directory) => database.load_fonts_dir(directory),
         }
         Self { database }

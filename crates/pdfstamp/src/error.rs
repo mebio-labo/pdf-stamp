@@ -129,6 +129,7 @@ impl Error {
         Self::with_detail(ErrorCode::InvalidRequest, detail)
     }
 
+    #[cfg(test)]
     pub(crate) fn code(&self) -> ErrorCode {
         self.code
     }
