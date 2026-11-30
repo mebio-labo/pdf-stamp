@@ -1,5 +1,8 @@
 # Run on a disposable Windows x64 test machine with administrative access.
-param([string] $Distribution = (Join-Path $PSScriptRoot '../build/distribution'))
+param(
+    [string] $Distribution = (Join-Path $PSScriptRoot '../build/distribution'),
+    [string] $PreviousDistribution
+)
 
 $ErrorActionPreference = 'Stop'
 $Distribution = (Resolve-Path -LiteralPath $Distribution).Path
@@ -40,6 +43,29 @@ function Invoke-Setup([string] $Exe, [string] $Options, [bool] $Success = $true)
     $process = Start-Process -FilePath $Exe -ArgumentList $Options -PassThru -Wait
     Assert (($process.ExitCode -eq 0) -eq $Success) "$Exe $Options (exit $($process.ExitCode))"
 }
+function Install-PreviousVersion([string] $Scope, [string] $Root, [string] $RegistrationKey) {
+    if (!$PreviousDistribution) { return }
+    $previous = @(Get-ChildItem -LiteralPath $PreviousDistribution -File -Filter "*-$Scope-setup.exe")
+    Assert ($previous.Count -eq 1) "one previous $Scope installer"
+    Invoke-Setup $previous[0].FullName "/S /D=$Root"
+    $previousVersion = (Get-ItemProperty $RegistrationKey).DisplayVersion
+    Assert ($previous[0].Name -ceq "pdf-stamp-$previousVersion-windows-x64-$Scope-setup.exe") 'previous version registered'
+    Assert ($previousVersion -ne $version) 'upgrade uses a different version'
+}
+function Assert-InstalledHelp([string] $Cli) {
+    $versionText = & $Cli --version
+    Assert ($LASTEXITCODE -eq 0 -and $versionText -ceq "pdf-stamp $version") 'installed CLI version'
+    $rootHelp = (& $Cli --help) -join "`n"
+    Assert ($LASTEXITCODE -eq 0) 'installed CLI help exit code'
+    $applyHelp = (& $Cli apply --help) -join "`n"
+    Assert ($LASTEXITCODE -eq 0) 'installed apply help exit code'
+    $fontsHelp = (& $Cli fonts --help) -join "`n"
+    Assert ($LASTEXITCODE -eq 0) 'installed fonts help exit code'
+    Assert ($applyHelp.Contains('pdf-stamp apply <INPUT> -o <OUTPUT> --text <TEXT> --font <POSTSCRIPT_NAME>')) 'required apply arguments in help'
+    Assert ($applyHelp.Contains('PDF_STAMP_OWNER_PASSWORD') -and $applyHelp.Contains('#000000')) 'password and default in help'
+    Assert ($fontsHelp.Contains('pdf-stamp fonts [--all] [--json]')) 'fonts flags in help'
+    Assert ($rootHelp.Contains($applyHelp.Trim()) -and $rootHelp.Contains($fontsHelp.Trim())) 'top-level help includes both commands'
+}
 function Assert-UserPath([string] $Expected) {
     Assert ($environment.GetValue('Path', $null, $expand) -ceq $Expected) 'exact user PATH'
     Assert ($environment.GetValueKind('Path') -eq 'ExpandString') 'REG_EXPAND_SZ retained'
@@ -68,6 +94,7 @@ try {
     Assert (!(Test-Path $userKey)) 'failed installation has no uninstall registration'
     Remove-Item -LiteralPath $versionFile
 
+    Install-PreviousVersion 'user' $userRoot $userKey
     Invoke-Setup $userInstaller "/S /D=$userRoot"
     Assert-UserPath "$syntheticPath;$userBin"
     $registration = Get-ItemProperty $userKey
@@ -84,13 +111,16 @@ try {
     Assert (Test-Path (Join-Path $userRoot 'licenses/windows-app-sdk-NOTICE.txt')) 'Windows App SDK notice'
     Assert (Test-Path (Join-Path $userRoot 'licenses/dotnet-LICENSE.txt')) '.NET runtime notice'
     $cli = Join-Path $userBin 'pdf-stamp.exe'
+    Assert-InstalledHelp $cli
     & $cli fonts | Out-Null
     Assert ($LASTEXITCODE -eq 0) 'installed CLI loads the common library'
     Assert (Test-Path (Join-Path $env:APPDATA 'Microsoft/Windows/Start Menu/Programs/PDF Stamp.lnk')) 'user shortcut'
 
     Invoke-Setup $systemInstaller "/S /D=$userRoot" $false
+    Install-PreviousVersion 'system' $systemRoot $systemKey
     Invoke-Setup $systemInstaller "/S /D=$systemRoot"
     Assert (Test-Path $systemKey) 'system uninstall registration'
+    Assert-InstalledHelp (Join-Path $systemBin 'pdf-stamp.exe')
     Assert ($machineEnvironment.GetValue('Path', $null, $expand).EndsWith(";$systemBin")) 'system PATH registration'
     Invoke-Setup (Join-Path $systemRoot 'uninstall.exe') '/S'
     Assert ($machineEnvironment.GetValue('Path', $null, $expand) -ceq $baselineSystemPath) 'system PATH restored'
@@ -119,6 +149,7 @@ try {
     Assert ((Get-Content -Raw $outsideFile) -ceq 'outside') 'update ignored junction, absolute path and parent traversal'
     Assert ((Get-Content -Raw $keep) -ceq 'existing') 'update ignored wildcard entries'
     Assert ((Get-ItemProperty $userKey).DisplayVersion -eq $version) 'successful update registers new version'
+    Assert-InstalledHelp $cli
     Assert-UserPath "$syntheticPath;$userBin"
 
     Rename-Item -LiteralPath $userBin -NewName 'saved-bin'
