@@ -13,6 +13,8 @@ mod platform_fs;
 mod protect;
 mod qpdf;
 mod settings;
+#[path = "../../settings_values.rs"]
+mod settings_values;
 #[cfg(test)]
 mod test_fonts;
 mod text_layout;

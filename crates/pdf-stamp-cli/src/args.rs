@@ -1,14 +1,20 @@
 #![forbid(unsafe_code)]
 
 use std::ffi::CString;
+use std::fmt::Display;
 use std::path::PathBuf;
 
 use clap::{Arg, ArgAction, Args, Command, CommandFactory, FromArgMatches, Parser, Subcommand};
 use serde::Serialize;
 
 use crate::output::ClientError;
+use crate::password::ENV_NAME;
+use crate::settings_values::{
+    Bounds, DEFAULT_COLOR, DEFAULT_OFFSET_X, DEFAULT_OFFSET_Y, DEFAULT_OPACITY, DEFAULT_POSITION,
+    DEFAULT_ROTATION, DEFAULT_SIZE_PERCENT, LIMITS, Position,
+};
 
-const HELP_TEMPLATE: &str = "{about-with-newline}\n使い方: {usage}\n\n{all-args}";
+const HELP_TEMPLATE: &str = "{about-with-newline}\n使い方: {usage}\n\n{all-args}{after-help}";
 
 #[derive(Parser)]
 #[command(name = "pdf-stamp", about = "PDF に透かしを付け、編集を制限します。")]
@@ -27,68 +33,78 @@ pub(crate) enum Action {
 
 #[derive(Args)]
 pub(crate) struct Apply {
-    /// 入力 PDF のパス
+    /// 入力 PDF のパス（必須）
     #[arg(value_name = "INPUT")]
     input_path: String,
-    /// 出力 PDF のパス
+    /// 出力 PDF のパス（必須）。親フォルダは事前に作成してください
     #[arg(short = 'o', long = "output", value_name = "OUTPUT")]
     output_path: String,
-    /// 既にある出力ファイルの置き換えを許可する
+    /// 出力の上書きを許可する。省略時は同名の出力があると OUTPUT_EXISTS。入力への上書きは常に不可
     #[arg(long)]
     overwrite: bool,
     #[command(flatten)]
     watermark: Watermark,
-    /// 権限パスワード。プロセス一覧やシェルの履歴に残ることがあります。共用環境では PDF_STAMP_OWNER_PASSWORD か --owner-password-file を使ってください。
     #[arg(
         long,
         allow_hyphen_values = true,
         conflicts_with = "owner_password_file",
-        value_name = "PASSWORD"
+        value_name = "PASSWORD",
+        help = format!("権限パスワードを直接指定する。プロセス一覧やシェルの履歴に残ることがあります。共用環境では {ENV_NAME} か --owner-password-file を使ってください")
     )]
     pub(crate) owner_password: Option<String>,
-    /// 権限パスワードを読み込む UTF-8 ファイル
+    /// 権限パスワードだけを書いた UTF-8 ファイル。末尾の改行を1つ取り除く
     #[arg(long, value_name = "PATH")]
     pub(crate) owner_password_file: Option<PathBuf>,
 }
 
 #[derive(Args, Serialize)]
 struct Watermark {
-    /// 透かしにする文字列
-    #[arg(long, value_name = "TEXT")]
+    #[arg(long, value_name = "TEXT", help = format!("透かし文字列（必須）。1〜{}文字の1行。空白だけの指定は不可。ハイフンから始まる例は --text=-DRAFT-", LIMITS.text_max_chars))]
     text: String,
-    /// フォントの PostScript 名
+    /// フォントの PostScript 名（必須）。pdf-stamp fonts の先頭列から選ぶ
     #[arg(long = "font", value_name = "POSTSCRIPT_NAME")]
     font_postscript_name: String,
-    /// 文字サイズ。割合は 80%、ポイントは 48pt のように指定する
-    #[arg(long, value_parser = size, value_name = "SIZE")]
+    #[arg(long, value_parser = size, value_name = "SIZE", help = format!(
+        "透かしの大きさ。{}%〜{}%（整数）か {}pt〜{}pt。単位は必須。省略時は {}%（各ページに収まる最大サイズ）",
+        LIMITS.size_percent.min, LIMITS.size_percent.max, LIMITS.size_pt.min, LIMITS.size_pt.max, DEFAULT_SIZE_PERCENT
+    ))]
     #[serde(skip_serializing_if = "Option::is_none")]
     size: Option<Size>,
-    /// 透かしの色
-    #[arg(long, value_name = "#RRGGBB")]
+    #[arg(long, value_name = "#RRGGBB", help = format!(
+        "透かしの色。16進数6桁（例 '#FF0000'）。省略時は黒 ({DEFAULT_COLOR})"
+    ))]
     #[serde(skip_serializing_if = "Option::is_none")]
     color: Option<String>,
-    /// 不透明度（%）
     #[arg(
         long = "opacity",
         allow_negative_numbers = true,
-        value_name = "PERCENT"
+        value_name = "PERCENT",
+        help = format!("不透明度（{}%、整数）。省略時は {}%", range(LIMITS.opacity_percent), DEFAULT_OPACITY)
     )]
     #[serde(skip_serializing_if = "Option::is_none")]
     opacity_percent: Option<i64>,
-    /// 回転角度（度）。反時計回りが正
-    #[arg(long = "rotation", value_parser = finite, allow_negative_numbers = true, value_name = "DEG")]
+    #[arg(long = "rotation", value_parser = finite, allow_negative_numbers = true, value_name = "DEG", help = format!(
+        "回転角度（{}度）。反時計回りが正。省略時は {}度",
+        range(LIMITS.rotation_deg), DEFAULT_ROTATION
+    ))]
     #[serde(skip_serializing_if = "Option::is_none")]
     rotation_deg: Option<f64>,
-    /// 配置位置。top-left、center、bottom-right など
-    #[arg(long, value_name = "POSITION")]
+    #[arg(long, value_name = "POSITION", help = format!(
+        "配置位置（下の一覧を参照）。省略時は {}",
+        DEFAULT_POSITION.as_str().replace('_', "-")
+    ))]
     #[serde(skip_serializing_if = "Option::is_none")]
     position: Option<String>,
-    /// 横方向のオフセット（mm）。右方向が正
-    #[arg(long = "offset-x", value_parser = finite, allow_negative_numbers = true, value_name = "MM")]
+    #[arg(long = "offset-x", value_parser = finite, allow_negative_numbers = true, value_name = "MM", help = format!(
+        "横方向のオフセット（{} mm）。右方向が正。省略時は {} mm",
+        range(LIMITS.offset_mm), DEFAULT_OFFSET_X
+    ))]
     #[serde(skip_serializing_if = "Option::is_none")]
     offset_x_mm: Option<f64>,
-    /// 縦方向のオフセット（mm）。上方向が正
-    #[arg(long = "offset-y", value_parser = finite, allow_negative_numbers = true, value_name = "MM")]
+    #[arg(long = "offset-y", value_parser = finite, allow_negative_numbers = true, value_name = "MM", help = format!(
+        "縦方向のオフセット（{} mm）。上方向が正。省略時は {} mm",
+        range(LIMITS.offset_mm), DEFAULT_OFFSET_Y
+    ))]
     #[serde(skip_serializing_if = "Option::is_none")]
     offset_y_mm: Option<f64>,
 }
@@ -105,7 +121,7 @@ pub(crate) struct Fonts {
     /// 埋め込みできないフォントと、その理由も表示する
     #[arg(long)]
     pub(crate) all: bool,
-    /// 全フォントを JSON 形式で出力する
+    /// 全フォントを JSON 形式で出力する。--all の有無にかかわらず利用可否と理由を含む
     #[arg(long)]
     pub(crate) json: bool,
 }
@@ -174,22 +190,66 @@ fn size(value: &str) -> Result<Size, &'static str> {
     }
 }
 
+fn range<T: Display>(bounds: Bounds<T>) -> String {
+    format!("{}〜{}", bounds.min, bounds.max)
+}
+
 pub(crate) fn parse() -> Result<Action, clap::Error> {
     let mut matches = command().try_get_matches()?;
     Arguments::from_arg_matches_mut(&mut matches).map(|arguments| arguments.command)
 }
 
 fn command() -> Command {
-    japanese_help(Arguments::command())
+    let command = japanese_help(Arguments::command())
         .disable_help_subcommand(true)
         .subcommand_help_heading("コマンド")
         .override_usage("pdf-stamp <コマンド> [オプション]\n       pdf-stamp --help\n       pdf-stamp --version")
         .version(env!("CARGO_PKG_VERSION"))
         .arg(Arg::new("version").short('V').long("version")
             .action(ArgAction::Version).help("バージョンを表示する").help_heading("オプション"))
-        .mut_subcommand("apply", |command| japanese_help(command).override_usage(
-            "pdf-stamp apply <INPUT> -o <OUTPUT> --text <TEXT> --font <POSTSCRIPT_NAME> [オプション]"))
-        .mut_subcommand("fonts", |command| japanese_help(command).override_usage("pdf-stamp fonts [--all] [--json]"))
+        .mut_subcommand("apply", apply_help)
+        .mut_subcommand("fonts", |command| {
+            japanese_help(command)
+                .override_usage("pdf-stamp fonts [--all] [--json]")
+                .after_help("両方を省略すると、埋め込み可能なフォントを表示します。\n列は PostScript 名、フルネーム、ファミリー名、ウェイトの順で、タブ区切りです。")
+        });
+    let details = ["apply", "fonts"].map(|name| {
+        command
+            .find_subcommand(name)
+            .expect("CLI subcommand")
+            .clone()
+            .render_help()
+            .to_string()
+    });
+    command.after_help(details.join("\n"))
+}
+
+fn apply_help(command: Command) -> Command {
+    let positions = Position::ALL.map(|position| position.as_str().replace('_', "-"));
+    let password_length = LIMITS.owner_password_max_chars;
+    japanese_help(command)
+        .override_usage(
+            "pdf-stamp apply <INPUT> -o <OUTPUT> --text <TEXT> --font <POSTSCRIPT_NAME> [オプション]",
+        )
+        .after_help(format!(
+            concat!(
+                "権限パスワード（必須）\n",
+                "  半角英数字・記号・スペースの1〜{password_length}文字を指定します。\n",
+                "  --owner-password と --owner-password-file は同時に指定できません。\n",
+                "  両方を省略すると環境変数 {env_name} を使います。\n",
+                "  いずれも指定しなければ PASSWORD_NOT_SPECIFIED で終了します。\n\n",
+                "配置位置の指定値\n  {}\n  {}\n  {}\n\n",
+                "使用例\n",
+                "  pdf-stamp apply input.pdf -o output.pdf --text \"社外秘\" --font FONT_NAME --owner-password-file password.txt\n",
+                "  FONT_NAME は pdf-stamp fonts の先頭列の名前に置き換えます。\n",
+                "  オプションの指定例は --size 80%、--rotation -30、--offset-x -0.5 です。",
+            ),
+            positions[..3].join(", "),
+            positions[3..6].join(", "),
+            positions[6..].join(", "),
+            password_length = password_length,
+            env_name = ENV_NAME,
+        ))
 }
 
 fn japanese_help(command: Command) -> Command {

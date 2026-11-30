@@ -9,6 +9,11 @@ use serde_json::value::RawValue;
 
 use crate::error::{Error, FieldError};
 pub(crate) use crate::geometry::Position;
+pub(crate) use crate::settings_values::Limits;
+use crate::settings_values::{
+    Bounds, DEFAULT_COLOR, DEFAULT_OFFSET_X, DEFAULT_OFFSET_Y, DEFAULT_OPACITY, DEFAULT_POSITION,
+    DEFAULT_ROTATION, DEFAULT_SIZE_PERCENT, LIMITS,
+};
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(
@@ -77,34 +82,6 @@ impl Default for WatermarkSize {
     }
 }
 
-impl Position {
-    const ALL: [Self; 9] = [
-        Self::TopLeft,
-        Self::TopCenter,
-        Self::TopRight,
-        Self::MiddleLeft,
-        Self::Center,
-        Self::MiddleRight,
-        Self::BottomLeft,
-        Self::BottomCenter,
-        Self::BottomRight,
-    ];
-
-    fn as_str(self) -> &'static str {
-        match self {
-            Self::TopLeft => "top_left",
-            Self::TopCenter => "top_center",
-            Self::TopRight => "top_right",
-            Self::MiddleLeft => "middle_left",
-            Self::Center => "center",
-            Self::MiddleRight => "middle_right",
-            Self::BottomLeft => "bottom_left",
-            Self::BottomCenter => "bottom_center",
-            Self::BottomRight => "bottom_right",
-        }
-    }
-}
-
 impl Serialize for Position {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.serialize_str(self.as_str())
@@ -139,13 +116,13 @@ struct WatermarkDefaults {
 }
 
 const DEFAULT_WATERMARK: WatermarkDefaults = WatermarkDefaults {
-    size: WatermarkSize::Percent(100),
-    color: "#000000",
-    opacity_percent: 3,
-    rotation_deg: 55.0,
-    position: Position::Center,
-    offset_x_mm: 0.0,
-    offset_y_mm: 0.0,
+    size: WatermarkSize::Percent(DEFAULT_SIZE_PERCENT),
+    color: DEFAULT_COLOR,
+    opacity_percent: DEFAULT_OPACITY,
+    rotation_deg: DEFAULT_ROTATION,
+    position: DEFAULT_POSITION,
+    offset_x_mm: DEFAULT_OFFSET_X,
+    offset_y_mm: DEFAULT_OFFSET_Y,
 };
 
 const SIZE_PT_INITIAL: f64 = 60.0;
@@ -173,23 +150,6 @@ fn default_offset_y() -> f64 {
     DEFAULT_WATERMARK.offset_y_mm
 }
 
-#[derive(Clone, Copy, Serialize)]
-pub(crate) struct Limits {
-    text_max_chars: usize,
-    size_percent: Bounds<i64>,
-    size_pt: Bounds<f64>,
-    opacity_percent: Bounds<i64>,
-    rotation_deg: Bounds<f64>,
-    offset_mm: Bounds<f64>,
-    owner_password_max_chars: usize,
-}
-
-#[derive(Clone, Copy, Serialize)]
-struct Bounds<T> {
-    min: T,
-    max: T,
-}
-
 impl<T: Copy + PartialOrd + fmt::Display> Bounds<T> {
     fn validate(self, value: T, key: &'static str, errors: &mut Vec<FieldError>) {
         if !(self.min..=self.max).contains(&value) {
@@ -200,25 +160,6 @@ impl<T: Copy + PartialOrd + fmt::Display> Bounds<T> {
         }
     }
 }
-
-const LIMITS: Limits = Limits {
-    text_max_chars: 200,
-    size_percent: Bounds { min: 1, max: 100 },
-    size_pt: Bounds {
-        min: 1.0,
-        max: 500.0,
-    },
-    opacity_percent: Bounds { min: 1, max: 100 },
-    rotation_deg: Bounds {
-        min: -180.0,
-        max: 180.0,
-    },
-    offset_mm: Bounds {
-        min: -500.0,
-        max: 500.0,
-    },
-    owner_password_max_chars: 127,
-};
 
 pub(crate) const fn limits() -> Limits {
     LIMITS

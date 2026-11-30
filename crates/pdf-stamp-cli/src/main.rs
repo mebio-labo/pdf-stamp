@@ -5,6 +5,8 @@ mod args;
 mod library;
 mod output;
 mod password;
+#[path = "../../settings_values.rs"]
+mod settings_values;
 
 use std::process::ExitCode;
 

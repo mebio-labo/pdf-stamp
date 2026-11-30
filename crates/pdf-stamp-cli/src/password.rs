@@ -5,7 +5,7 @@ use std::{env, fs};
 
 use crate::output::ClientError;
 
-const ENV_NAME: &str = "PDF_STAMP_OWNER_PASSWORD";
+pub(crate) const ENV_NAME: &str = "PDF_STAMP_OWNER_PASSWORD";
 
 #[derive(Clone, Copy)]
 pub(crate) enum Source {

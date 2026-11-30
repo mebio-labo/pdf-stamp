@@ -1,17 +1,6 @@
 #![forbid(unsafe_code)]
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Position {
-    TopLeft,
-    TopCenter,
-    TopRight,
-    MiddleLeft,
-    Center,
-    MiddleRight,
-    BottomLeft,
-    BottomCenter,
-    BottomRight,
-}
+pub(crate) use crate::settings_values::Position;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct DisplayPage {

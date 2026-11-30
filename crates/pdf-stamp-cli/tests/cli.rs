@@ -153,34 +153,67 @@ fn help_and_version_work_without_the_library_and_have_japanese_help() {
     }
 
     let apply = run(command_at(&executable).args(["apply", "--help"]), 0);
+    assert!(apply.stderr.is_empty());
     let apply = String::from_utf8(apply.stdout).unwrap();
     for expected in [
+        "pdf-stamp apply <INPUT> -o <OUTPUT> --text <TEXT> --font <POSTSCRIPT_NAME>",
         "引数:",
-        "入力 PDF のパス",
+        "入力 PDF のパス（必須）",
+        "出力 PDF のパス（必須）",
+        "透かし文字列（必須）。1〜200文字",
+        "フォントの PostScript 名（必須）",
         "オプション:",
         "--overwrite",
-        "--text",
-        "--font",
-        "--size",
-        "--color",
-        "--opacity",
-        "--rotation",
-        "--position",
-        "--offset-x",
-        "--offset-y",
-        "--owner-password",
+        "省略時は同名の出力があると OUTPUT_EXISTS",
+        "--size <SIZE>",
+        "1%〜100%（整数）か 1pt〜500pt",
+        "省略時は 100%",
+        "--color <#RRGGBB>",
+        "省略時は黒 (#000000)",
+        "--opacity <PERCENT>",
+        "1〜100%、整数）。省略時は 3%",
+        "--rotation <DEG>",
+        "-180〜180度）。反時計回りが正。省略時は 55度",
+        "--position <POSITION>",
+        "省略時は center",
+        "top-left, top-center, top-right",
+        "middle-left, center, middle-right",
+        "bottom-left, bottom-center, bottom-right",
+        "--offset-x <MM>",
+        "横方向のオフセット（-500〜500 mm）。右方向が正。省略時は 0 mm",
+        "--offset-y <MM>",
+        "縦方向のオフセット（-500〜500 mm）。上方向が正。省略時は 0 mm",
+        "--owner-password <PASSWORD>",
         "プロセス一覧",
-        "--owner-password-file",
+        "--owner-password-file <PATH>",
+        "UTF-8 ファイル。末尾の改行を1つ取り除く",
+        "権限パスワード（必須）",
+        "半角英数字・記号・スペースの1〜127文字",
+        "--owner-password と --owner-password-file は同時に指定できません",
+        "両方を省略すると環境変数 PDF_STAMP_OWNER_PASSWORD を使います",
+        "いずれも指定しなければ PASSWORD_NOT_SPECIFIED",
+        "pdf-stamp apply input.pdf -o output.pdf",
     ] {
-        assert!(apply.contains(expected), "{apply}");
+        assert!(apply.contains(expected), "不足: {expected}\n{apply}");
     }
     assert!(!apply.contains("Options:"), "{apply}");
+    assert!(root.contains(apply.trim()), "{root}");
+    let short_help = run(command_at(&executable).arg("-h"), 0);
+    assert_eq!(String::from_utf8(short_help.stdout).unwrap(), root);
+
     let fonts = run(command_at(&executable).args(["fonts", "--help"]), 0);
-    assert!(
-        String::from_utf8(fonts.stdout)
-            .unwrap()
-            .contains("全フォントを JSON 形式で出力する")
-    );
+    assert!(fonts.stderr.is_empty());
+    let fonts = String::from_utf8(fonts.stdout).unwrap();
+    for expected in [
+        "pdf-stamp fonts [--all] [--json]",
+        "埋め込みできないフォントと、その理由も表示する",
+        "全フォントを JSON 形式で出力する。--all の有無にかかわらず",
+        "両方を省略すると、埋め込み可能なフォントを表示します",
+        "PostScript 名、フルネーム、ファミリー名、ウェイトの順で、タブ区切り",
+    ] {
+        assert!(fonts.contains(expected), "不足: {expected}\n{fonts}");
+    }
+    assert!(root.contains(fonts.trim()), "{root}");
     let version = run(command_at(&executable).arg("--version"), 0);
     assert_eq!(
         String::from_utf8(version.stdout).unwrap(),
