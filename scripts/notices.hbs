@@ -1,0 +1,18 @@
+# Third-party notices
+
+## Rust dependencies
+
+Generated with cargo-about from the locked macOS arm64 and Windows x64 runtime dependency graph.
+
+{{#each licenses}}
+### {{{name}}} ({{id}})
+
+{{#each used_by}}
+- {{crate.name}} {{crate.version}}{{#if crate.repository}} ([source]({{{crate.repository}}})){{/if}}
+{{/each}}
+
+````text
+{{{text}}}
+````
+
+{{/each}}

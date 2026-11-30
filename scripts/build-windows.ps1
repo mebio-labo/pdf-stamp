@@ -1,8 +1,10 @@
+param([string] $PublishDirectory)
+
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $target = 'x86_64-pc-windows-msvc'
 $project = Join-Path $repo 'apps/windows/PdfStamp/PdfStamp.csproj'
-$publish = Join-Path $repo 'build/windows'
+$publish = if ($PublishDirectory) { $PublishDirectory } else { Join-Path $repo 'build/windows' }
 
 Push-Location $repo
 try {
